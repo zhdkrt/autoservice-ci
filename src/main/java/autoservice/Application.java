@@ -16,7 +16,7 @@ import java.util.Scanner;
 public class Application {
     public static void main(String[] args) throws Exception {
         PrometheusMeterRegistry registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
-        MetricsServer metricsServer = new MetricsServer(registry, 8080);
+        MetricsServer metricsServer = new MetricsServer(registry, 8081);
 
         RepairRepository repository = new InMemoryRepairRepository();
         RepairService service = new RepairService(repository, registry);
@@ -57,7 +57,7 @@ public class Application {
         rejectForeignCar(service);
 
         System.out.println();
-        System.out.println("Метрики: http://localhost:8080/metrics");
+        System.out.println("Метрики: http://localhost:8081/metrics");
         System.out.println("Команды: 1 — новый заказ, 2 — ошибочный заказ, 0 — выход");
 
         Scanner scanner = new Scanner(System.in);
