@@ -5,10 +5,28 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
+    parameters {
+        choice(
+            name: 'APP_ENV',
+            choices: ['dev', 'test'],
+            description: 'Окружение автосервиса'
+        )
+    }
+
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
+            }
+        }
+
+        stage('Validate Environment') {
+            steps {
+                script {
+                    if (!(params.APP_ENV in ['dev', 'test'])) {
+                        error("Неподдерживаемое окружение: ${params.APP_ENV}")
+                    }
+                }
             }
         }
 
@@ -43,6 +61,33 @@ pipeline {
 
                 echo 'Created JAR files:'
                 bat 'dir /b target\\*.jar'
+            }
+        }
+
+        stage('Check Configuration') {
+            steps {
+                script {
+                    withEnv(["APP_ENV=${params.APP_ENV}"]) {
+                        bat 'java -Dapp.config=config\\%APP_ENV%.properties -jar target\\autoservice-1.0-SNAPSHOT.jar --check-config'
+                    }
+                }
+            }
+        }
+
+        stage('Demo With Credential') {
+            steps {
+                script {
+                    withEnv(["APP_ENV=${params.APP_ENV}"]) {
+                        withCredentials([
+                            string(
+                                credentialsId: 'autoservice-status-key',
+                                variable: 'STATUS_KEY'
+                            )
+                        ]) {
+                            bat 'java -Dapp.config=config\\%APP_ENV%.properties -jar target\\autoservice-1.0-SNAPSHOT.jar'
+                        }
+                    }
+                }
             }
         }
     }
