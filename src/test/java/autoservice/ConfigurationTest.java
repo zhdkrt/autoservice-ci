@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -62,11 +63,13 @@ class ConfigurationTest {
     @Test
     void capacityDurationAndStatusKeyAffectBehavior() {
         ApplicationConfig config = new ApplicationConfig("dev", 1, 15);
+        String key = UUID.randomUUID().toString();
+        RepairService repairs = new RepairService(new InMemoryRepairRepository());
         AppointmentService appointments = new AppointmentService(
-                new RepairService(new InMemoryRepairRepository()),
+                repairs,
                 config,
                 LocalDateTime.of(2026, 1, 1, 9, 0),
-                "test-key"
+                key
         );
 
         Customer customer = new Customer(1, "Клиент", "000");
@@ -80,11 +83,15 @@ class ConfigurationTest {
                 IllegalStateException.class,
                 () -> appointments.book(0, 102, customer, car, "Ещё обслуживание")
         );
-        assertThrows(
-                SecurityException.class,
-                () -> appointments.changeStatus(101, RepairStatus.IN_PROGRESS, "wrong-key")
-        );
-        appointments.changeStatus(101, RepairStatus.IN_PROGRESS, "test-key");
+        for (String invalidKey : new String[]{null, "", " ", key + "-invalid"}) {
+            assertThrows(
+                    SecurityException.class,
+                    () -> appointments.changeStatus(101, RepairStatus.IN_PROGRESS, invalidKey)
+            );
+            assertEquals(RepairStatus.NEW, repairs.findOrder(101).getStatus());
+        }
+        appointments.changeStatus(101, RepairStatus.IN_PROGRESS, key);
+        assertEquals(RepairStatus.IN_PROGRESS, repairs.findOrder(101).getStatus());
     }
 
     private void assertInvalid(String content, String expectedMessage) throws IOException {

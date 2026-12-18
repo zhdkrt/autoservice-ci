@@ -8,11 +8,15 @@ import autoservice.model.RepairStatus;
 import autoservice.repository.InMemoryRepairRepository;
 import autoservice.service.AppointmentService;
 import autoservice.service.RepairService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 
 public class DemoMain {
+    private static final Logger LOGGER = LoggerFactory.getLogger(DemoMain.class);
+
     public static void main(String[] args) throws Exception {
         String configPath = System.getProperty("app.config");
         if (configPath == null || configPath.isBlank()) {
@@ -56,12 +60,39 @@ public class DemoMain {
                 );
                 System.out.println("Создан заказ #" + order.getId());
                 if (i == 1) {
-                    appointments.changeStatus(order.getId(), RepairStatus.IN_PROGRESS, key);
-                    System.out.println("Статус первого заказа изменён");
+                    demonstrateStatusAccess(appointments, order, key);
                 }
             } catch (IllegalStateException exception) {
                 System.out.println("Отказ: " + exception.getMessage());
             }
         }
+    }
+
+    private static void demonstrateStatusAccess(
+            AppointmentService appointments, RepairOrder order, String key
+    ) {
+        expectStatusDenied(appointments, order, null, "missing key");
+        expectStatusDenied(appointments, order, key + "-invalid", "incorrect key");
+
+        appointments.changeStatus(order.getId(), RepairStatus.IN_PROGRESS, key);
+        if (order.getStatus() != RepairStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Status was not changed after authorization");
+        }
+        LOGGER.info("STATUS ACCESS: Jenkins credential accepted; orderId={}, status=IN_PROGRESS", order.getId());
+    }
+
+    private static void expectStatusDenied(
+            AppointmentService appointments, RepairOrder order, String suppliedKey, String scenario
+    ) {
+        try {
+            appointments.changeStatus(order.getId(), RepairStatus.IN_PROGRESS, suppliedKey);
+        } catch (SecurityException exception) {
+            if (order.getStatus() != RepairStatus.NEW) {
+                throw new IllegalStateException("Unauthorized request changed the order status");
+            }
+            LOGGER.info("STATUS ACCESS: {} rejected; orderId={}, status=NEW", scenario, order.getId());
+            return;
+        }
+        throw new IllegalStateException("Unauthorized status change was allowed");
     }
 }

@@ -64,7 +64,7 @@ public class AppointmentService {
         if (statusKey == null || statusKey.isBlank()) {
             throw new IllegalStateException("Не настроен ключ смены статуса");
         }
-        if (!statusKey.equals(suppliedKey)) {
+        if (suppliedKey == null || suppliedKey.isBlank() || !statusKey.equals(suppliedKey)) {
             throw new SecurityException("Неверный ключ смены статуса");
         }
         repairService.changeStatus(orderId, newStatus);
