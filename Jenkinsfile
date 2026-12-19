@@ -68,7 +68,14 @@ pipeline {
             steps {
                 script {
                     withEnv(["APP_ENV=${params.APP_ENV}"]) {
-                        bat 'java -Dapp.config=config\\%APP_ENV%.properties -jar target\\autoservice-1.0-SNAPSHOT.jar --check-config'
+                        bat(
+                            encoding: 'UTF-8',
+                            script: '''
+                                @echo off
+                                chcp 65001 > nul
+                                java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dapp.config=config\\%APP_ENV%.properties -jar target\\autoservice-1.0-SNAPSHOT.jar --check-config
+                            '''
+                        )
                     }
                 }
             }
@@ -84,7 +91,14 @@ pipeline {
                                 variable: 'STATUS_KEY'
                             )
                         ]) {
-                            bat 'java -Dapp.config=config\\%APP_ENV%.properties -jar target\\autoservice-1.0-SNAPSHOT.jar'
+                            bat(
+                                encoding: 'UTF-8',
+                                script: '''
+                                    @echo off
+                                    chcp 65001 > nul
+                                    java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dapp.config=config\\%APP_ENV%.properties -jar target\\autoservice-1.0-SNAPSHOT.jar
+                                '''
+                            )
                         }
                     }
                 }
