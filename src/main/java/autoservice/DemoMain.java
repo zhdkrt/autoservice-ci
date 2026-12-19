@@ -58,12 +58,12 @@ public class DemoMain {
                 RepairOrder order = appointments.book(
                         0, 100 + i, customer, car, "Стандартное обслуживание"
                 );
-                System.out.println("Создан заказ #" + order.getId());
+                System.out.printf("Машина №%d (%s): создан заказ #%d%n", i, car.getLicensePlate(), order.getId());
                 if (i == 1) {
                     demonstrateStatusAccess(appointments, order, key);
                 }
             } catch (IllegalStateException exception) {
-                System.out.println("Отказ: " + exception.getMessage());
+                System.out.printf("Машина №%d (%s): отказ — %s%n", i, car.getLicensePlate(), exception.getMessage());
             }
         }
     }
